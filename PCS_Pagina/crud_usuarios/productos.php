@@ -1,8 +1,6 @@
-<?php
+﻿<?php
 require __DIR__ . '/includes/conexion.php';
 
-$categorias = $pdo->query('SELECT id_categoria, nombre FROM categorias ORDER BY nombre')->fetchAll();
-$idsCategoria = array_column($categorias, 'id_categoria');
 $imagenesPorDefecto = [
     'assets/img/Pc_Gamer_Ryzen_7_8700_598911d6-450a-40d3-b7f8-6c2bc2fdb279.webp',
     'assets/img/Chasis_Raidmax_i800_Infinito_Negro.webp',
@@ -13,7 +11,6 @@ $errores = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nombre = trim($_POST['nombre'] ?? '');
-    $idCategoria = filter_var($_POST['id_categoria'] ?? null, FILTER_VALIDATE_INT);
     $precio = filter_var($_POST['precio'] ?? '', FILTER_VALIDATE_FLOAT);
     $stock = filter_var($_POST['stock'] ?? '', FILTER_VALIDATE_INT);
     $procesador = trim($_POST['procesador'] ?? '');
@@ -23,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $imagen3 = trim($_POST['imagen3'] ?? '') ?: $imagenesPorDefecto[2];
 
     if ($nombre === '') $errores[] = 'El nombre es obligatorio.';
-    if (!$idCategoria || !in_array((int) $idCategoria, $idsCategoria, true)) $errores[] = 'Categoría no válida.';
     if ($precio === false || $precio < 0) $errores[] = 'Precio no válido.';
     if ($stock === false || $stock < 0) $errores[] = 'Stock no válido.';
+    if (strlen($nombre) > 120) $errores[] = 'El nombre es demasiado largo.';
     if (strlen($procesador) > 80 || strlen($descripcion) > 500) $errores[] = 'Texto demasiado largo.';
     if (strlen($imagen1) > 255 || strlen($imagen2) > 255 || strlen($imagen3) > 255) $errores[] = 'Ruta de imagen demasiado larga.';
 
@@ -33,12 +30,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
             $stmt = $pdo->prepare(
-                'INSERT INTO productos (id_categoria, nombre, procesador, descripcion, precio, stock, activo)
-                 VALUES (:cat, :nombre, :procesador, :descripcion, :precio, :stock, 1)'
+                'INSERT INTO productos (nombre, marca, procesador, descripcion, precio, stock, activo)
+                 VALUES (:nombre, :marca, :procesador, :descripcion, :precio, :stock, 1)'
             );
             $stmt->execute([
-                ':cat' => (int) $idCategoria,
                 ':nombre' => $nombre,
+                ':marca' => 'PCS',
                 ':procesador' => $procesador,
                 ':descripcion' => $descripcion,
                 ':precio' => $precio,
@@ -63,9 +60,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $msg = $_GET['msg'] ?? '';
+$mensajes = [
+    'creado' => 'Producto agregado al inventario.',
+    'actualizado' => 'Producto actualizado correctamente.',
+    'eliminado' => 'Producto eliminado correctamente.',
+];
+$mensajes_error = [
+    'error_relaciones' => 'No se puede eliminar: el producto tiene pedidos, carrito o reseñas asociados.',
+    'error_no_existe' => 'El producto ya no existe.',
+    'error_eliminar' => 'No se pudo eliminar el producto.',
+];
+
 $productos = $pdo->query(
-    'SELECT p.id_producto, p.nombre, p.procesador, p.descripcion, p.precio, p.stock, p.activo, c.nombre AS categoria
-     FROM productos p INNER JOIN categorias c ON c.id_categoria = p.id_categoria
+    'SELECT p.id_producto, p.nombre, p.procesador, p.descripcion, p.precio, p.stock, p.activo
+     FROM productos p
      ORDER BY p.stock ASC, p.id_producto DESC'
 )->fetchAll();
 
@@ -93,8 +101,10 @@ require __DIR__ . '/includes/header.php';
     <a class="btn btn-claro" href="DASHBOARD.php">Ir al dashboard</a>
 </div>
 
-<?php if ($msg === 'creado'): ?>
-    <div class="mensaje">Producto agregado al inventario.</div>
+<?php if (isset($mensajes[$msg])): ?>
+    <div class="mensaje"><?= htmlspecialchars($mensajes[$msg]) ?></div>
+<?php elseif (isset($mensajes_error[$msg])): ?>
+    <div class="errores"><?= htmlspecialchars($mensajes_error[$msg]) ?></div>
 <?php endif; ?>
 
 <?php if ($errores): ?>
@@ -109,31 +119,13 @@ require __DIR__ . '/includes/header.php';
     <article class="tarjeta"><h3>Valor inventario</h3><p class="kpi">$ <?= number_format($valorInventario, 2, ',', '.') ?></p></article>
 </section>
 
-<section id="consolas">
-    <h2>Imágenes del producto</h2>
-    <div class="espacios-img">
-        <figure class="tarjeta-producto">
-            <img class="imagen-producto" src="assets/img/Pc_Gamer_Ryzen_7_8700_598911d6-450a-40d3-b7f8-6c2bc2fdb279.webp" width="120" height="120" alt="PC Gamer Ryzen 7 8700">
-            <figcaption>PC Gamer Ryzen 7 8700</figcaption>
-        </figure>
-        <figure class="tarjeta-producto">
-            <img class="imagen-producto" src="assets/img/Chasis_Raidmax_i800_Infinito_Negro.webp" width="120" height="120" alt="Chasis Raidmax i800 Infinito Negro">
-            <figcaption>Chasis Raidmax i800</figcaption>
-        </figure>
-        <figure class="tarjeta-producto">
-            <img class="imagen-producto" src="assets/img/BANNER-EQUIPO---CASE.webp" width="120" height="120" alt="Banner equipo case">
-            <figcaption>Banner equipo case</figcaption>
-        </figure>
-    </div>
-</section>
-
 <section>
     <h2>Listado</h2>
     <?php if (empty($productos)): ?>
         <div class="vacio">El inventario está vacío. Agrega el primer producto abajo.</div>
     <?php else: ?>
         <table>
-            <thead><tr><th>ID</th><th>Imágenes</th><th>Producto</th><th>Procesador</th><th>Descripción</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th></tr></thead>
+            <thead><tr><th>ID</th><th>Imágenes</th><th>Producto</th><th>Procesador</th><th>Descripción</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>
             <?php foreach ($productos as $p): ?>
                 <tr>
@@ -146,13 +138,20 @@ require __DIR__ . '/includes/header.php';
                     <td><strong><?= htmlspecialchars($p['nombre']) ?></strong></td>
                     <td><?= htmlspecialchars($p['procesador'] ?? '') ?></td>
                     <td><?= htmlspecialchars($p['descripcion'] ?? '') ?></td>
-                    <td><?= htmlspecialchars($p['categoria']) ?></td>
                     <td>$ <?= number_format((float) $p['precio'], 2, ',', '.') ?></td>
                     <td class="<?= (int) $p['stock'] <= 5 ? 'stock-bajo' : '' ?>">
                         <?= (int) $p['stock'] ?>
                         <?php if ((int) $p['stock'] <= 5): ?><span class="alerta">Bajo</span><?php endif; ?>
                     </td>
                     <td><?= (int) $p['activo'] ? 'Activo' : 'Inactivo' ?></td>
+                    <td class="acciones">
+                        <a class="btn btn-claro btn-sm" href="editar_producto.php?id=<?= (int) $p['id_producto'] ?>">Editar</a>
+                        <form class="en-linea" method="post" action="eliminar_producto.php"
+                              onsubmit="return confirm('¿Eliminar el producto «<?= htmlspecialchars($p['nombre'], ENT_QUOTES) ?>»? Esta acción no se puede deshacer.');">
+                            <input type="hidden" name="id" value="<?= (int) $p['id_producto'] ?>">
+                            <button class="btn btn-peligro btn-sm" type="submit">Eliminar</button>
+                        </form>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -166,15 +165,6 @@ require __DIR__ . '/includes/header.php';
         <div class="campo">
             <label for="nombre">Nombre</label>
             <input type="text" id="nombre" name="nombre" maxlength="120" required>
-        </div>
-        <div class="campo">
-            <label for="id_categoria">Categoría</label>
-            <select id="id_categoria" name="id_categoria" required>
-                <option value="">Selecciona</option>
-                <?php foreach ($categorias as $c): ?>
-                    <option value="<?= (int) $c['id_categoria'] ?>"><?= htmlspecialchars($c['nombre']) ?></option>
-                <?php endforeach; ?>
-            </select>
         </div>
         <div class="campo">
             <label for="precio">Precio</label>

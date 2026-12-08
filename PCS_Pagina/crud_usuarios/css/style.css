@@ -197,3 +197,5 @@ code { color: var(--acento-hover); }
     th, td { padding: 3px 4px; font-size: 11px; }
     .thumb { width: 32px; height: 32px; }
 }
+
+.nav-usuario { color: var(--texto-suave); font-size: 14px; padding: 4px 0; }

@@ -1,3 +1,8 @@
+﻿<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -15,6 +20,12 @@
             <a href="index.php">Usuarios</a>
             <a href="productos.php">Productos</a>
             <a href="DASHBOARD.php#contacto">Contacto</a>
+            <?php if (isset($_SESSION['id_usuario'])): ?>
+                <span class="nav-usuario"><?= htmlspecialchars($_SESSION['nombre'] ?? 'Usuario') ?></span>
+                <a href="logout.php">Salir</a>
+            <?php else: ?>
+                <a href="login.php">Ingresar</a>
+            <?php endif; ?>
         </nav>
     </div>
 </header>

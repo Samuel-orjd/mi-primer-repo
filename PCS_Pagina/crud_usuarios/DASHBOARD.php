@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 require __DIR__ . '/includes/conexion.php';
 
 $totalUsuarios = (int) $pdo->query('SELECT COUNT(*) FROM usuarios')->fetchColumn();
@@ -7,10 +7,8 @@ $stockBajo = (int) $pdo->query('SELECT COUNT(*) FROM productos WHERE activo = 1 
 $pedidosPendientes = (int) $pdo->query("SELECT COUNT(*) FROM pedidos WHERE estado = 'pendiente'")->fetchColumn();
 
 $productos = $pdo->query(
-    'SELECT p.id_producto, p.nombre, p.marca, p.procesador, p.descripcion, p.precio, p.stock, p.activo, p.destacado,
-            c.nombre AS categoria
+    'SELECT p.id_producto, p.nombre, p.marca, p.procesador, p.descripcion, p.precio, p.stock, p.activo, p.destacado
      FROM productos p
-     INNER JOIN categorias c ON c.id_categoria = p.id_categoria
      ORDER BY p.stock ASC, p.id_producto DESC'
 )->fetchAll();
 
@@ -75,7 +73,7 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <?php if (empty($productos)): ?>
-        <div class="vacio">No hay productos registrados todavía. Crea el primero desde el inventario.</div>
+        <div class="vacio">No hay productos registrados todavÃ­a. Crea el primero desde el inventario.</div>
     <?php else: ?>
         <table>
             <thead>
@@ -85,7 +83,6 @@ require __DIR__ . '/includes/header.php';
                     <th>Producto</th>
                     <th>Procesador</th>
                     <th>Descripción</th>
-                    <th>Categoría</th>
                     <th>Precio</th>
                     <th>Stock</th>
                     <th>Estado</th>
@@ -110,7 +107,6 @@ require __DIR__ . '/includes/header.php';
                     </td>
                     <td><?= htmlspecialchars($p['procesador'] ?? '') ?></td>
                     <td><?= htmlspecialchars($p['descripcion'] ?? '') ?></td>
-                    <td><?= htmlspecialchars($p['categoria']) ?></td>
                     <td>$ <?= number_format((float) $p['precio'], 2, ',', '.') ?></td>
                     <td class="<?= $stockBajoFila ? 'stock-bajo' : '' ?>">
                         <?= (int) $p['stock'] ?>
@@ -127,7 +123,12 @@ require __DIR__ . '/includes/header.php';
                         <?php endif; ?>
                     </td>
                     <td class="acciones">
-                        <a class="btn btn-claro btn-sm" href="productos.php">Inventario</a>
+                        <a class="btn btn-claro btn-sm" href="editar_producto.php?id=<?= (int) $p['id_producto'] ?>">Editar</a>
+                        <form class="en-linea" method="post" action="eliminar_producto.php"
+                              onsubmit="return confirm('¿Eliminar el producto «<?= htmlspecialchars($p['nombre'], ENT_QUOTES) ?>»? Esta acción no se puede deshacer.');">
+                            <input type="hidden" name="id" value="<?= (int) $p['id_producto'] ?>">
+                            <button class="btn btn-peligro btn-sm" type="submit">Eliminar</button>
+                        </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -203,9 +204,10 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section id="contacto">
-    <h2>Contáctanos</h2>
+    <h2>ContÃ¡ctanos</h2>
     <p>Correo: contacto@pcs.example</p>
-    <p class="ayuda">Los mensajes se guardarán en la tabla <code>mensajes_contacto</code> cuando se active el formulario.</p>
+    <p class="ayuda">Los mensajes se guardarÃ¡n en la tabla <code>mensajes_contacto</code> cuando se active el formulario.</p>
 </section>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
+
