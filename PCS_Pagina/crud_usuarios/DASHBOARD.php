@@ -25,11 +25,13 @@ foreach ($productos as &$p) {
 unset($p);
 
 $usuariosRecientes = $pdo->query(
-    'SELECT id_usuario, nombre, apellido, correo, rol, fecha_registro
+    "SELECT id_usuario, nombre, apellido, correo, rol, fecha_registro
      FROM usuarios
+     WHERE rol <> 'administrador'
      ORDER BY id_usuario DESC
-     LIMIT 5'
+     LIMIT 5"
 )->fetchAll();
+
 
 $tituloPagina = 'Panel PCS';
 require __DIR__ . '/includes/header.php';
@@ -189,6 +191,7 @@ require __DIR__ . '/includes/header.php';
                 </tr>
             </thead>
             <tbody>
+           
             <?php foreach ($usuariosRecientes as $u): ?>
                 <tr>
                     <td><?= (int) $u['id_usuario'] ?></td>
